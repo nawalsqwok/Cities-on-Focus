@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded",() => {
     // Memperbarui menu aktif otomatis berdasarkan posisi scroll
     const updateActiveNavOnScroll = () => {
         const scrollPosition = window.scrollY + 120;
-        console.log("scrollPosition:", scrollPosition);
 
         section.forEach((section) => {
             const top = section.offsetTop;
