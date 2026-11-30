@@ -80,8 +80,8 @@
 
                 <div class="stat-grid">
                     <!-- <div class="stat-card">
-                        <!-- <span class="stat-label">Jumlah Poligon</span> -->
-                        <!-- <span id="stat-poligon" class="stat-value">-</span>
+                         <span class="stat-label">Jumlah Poligon</span>
+                         <span id="stat-poligon" class="stat-value">-</span>
                     </div> -->
                     <div class="stat-card">
                         <span class="stat-label">Estimasi Luas</span>
@@ -105,6 +105,25 @@
                     Komposit minimum bulanan Sentinel-1 VH dibanding acuan kering Jul–Sep 2025 (air permanen &amp; lereng &ge; 8° disaring).
                 </p>
             </aside>
+
+            <!-- Panel Grafik Garis Tren Bulanan (Bawah) -->
+             <aside class="floating-chart-bottom" id="chart-panel" aria-label="Tren Luasan Banjir Bulanan">
+                <div class="chart-header">
+                    <div>
+                        <h2 class="chart title">Tren Estimasi Luas Genangan Banjir (Jan–Nov 2026)</h2>
+                        <span class="chart-subtitle">Klik titik bulan pada grafik untuk berpindah periode peta &bull; Des 2026 (To Be Updated)</span>
+                    </div>
+
+                    <button type="button" id="toggle-chart-btn" class="chart-toggle-btn" aria-expanded="true">
+                        Sembunyikan
+                    </button>
+
+                    <div class="chart-canvas-wrapper" id="chart-body">
+                    <canvas id="floodTrendChart"></canvas>
+                    </div>
+                </div>
+
+             </aside>
 
         </section>
     </main>
