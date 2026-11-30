@@ -1,6 +1,6 @@
 import {
     Map,
-    Popup,
+    // Popup,
     NavigationControl,
     LngLatBounds,
     setWorkerUrl,
@@ -360,13 +360,13 @@ export function citarumMap(containerId = 'map') {
                 const props = feature.properties || {};
                 const luasFmt = Number(props.luas_ha || 0).toFixed(2);
 
-                new Popup()
-                    .setLngLat(e.lngLat)
-                    .setHTML(
-                        `<strong>Periode:</strong> ${props.periode || '-'}<br>` +
-                        `<strong>Estimasi Luas:</strong> ${luasFmt} ha`
-                    )
-                    .addTo(map);
+                // new Popup()
+                //     .setLngLat(e.lngLat)
+                //     .setHTML(
+                //         `<strong>Periode:</strong> ${props.periode || '-'}<br>` +
+                //         `<strong>Estimasi Luas:</strong> ${luasFmt} ha`
+                //     )
+                //     .addTo(map);
             });
 
             map.on('mouseenter', 'banjir-fill', () => {
