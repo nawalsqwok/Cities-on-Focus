@@ -2,6 +2,7 @@ import {
     Map,
     Popup,
     NavigationControl,
+    LngLatBounds,
     setWorkerUrl,
 } from 'maplibre-gl';
 
@@ -12,12 +13,26 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 setWorkerUrl(workerUrl);
 
 const GEOJSON_DAS_URL = '../../data/batas_das_citarum.geojson';
-const GEOJSON_BANJIR_URL = '../../data/banjir_citarum_2026_timeseries.geojson'
+const GEOJSON_BANJIR_URL = '../../data/banjir_citarum_2026_timeseries.geojson';
+
+const BULAN_CONFIG = [
+    { period: '2026-01', label: 'Jan', fullLabel: 'Januari 2026', available: true },
+    { period: '2026-02', label: 'Feb', fullLabel: 'Februari 2026', available: true },
+    { period: '2026-03', label: 'Mar', fullLabel: 'Maret 2026', available: true },
+    { period: '2026-04', label: 'Apr', fullLabel: 'April 2026', available: true },
+    { period: '2026-05', label: 'Mei', fullLabel: 'Mei 2026', available: true },
+    { period: '2026-06', label: 'Jun', fullLabel: 'Juni 2026', available: true },
+    { period: '2026-07', label: 'Jul', fullLabel: 'Juli 2026', available: true },
+    { period: '2026-08', label: 'Agu', fullLabel: 'Agustus 2026', available: true },
+    { period: '2026-09', label: 'Sep', fullLabel: 'September 2026', available: true },
+    { period: '2026-10', label: 'Okt', fullLabel: 'Oktober 2026', available: true },
+    { period: '2026-11', label: 'Nov', fullLabel: 'November 2026', available: true },
+    { period: '2026-12-tbu', label: 'Des (TBU)', fullLabel: 'Desember 2026 (To Be Updated)', available: false },
+];
 
 export function citarumMap(containerId = 'map') {
     const map = new Map({
         container: containerId,
-        // Koordinat fallback sebelum GeoJSON DAS selesai dimuat
         center: [107.45, -6.65],
         zoom: 8.3,
         style: {
@@ -43,14 +58,17 @@ export function citarumMap(containerId = 'map') {
     map.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
 
     let dataBanjirRaw = null;
+    let floodChart = null;
+    let seriesAreasHa = BULAN_CONFIG.map(() => null);
 
     const filterEl = document.getElementById('filter-periode');
     const toggleBanjirEl = document.getElementById('toggle-banjir');
     const toggleDasEl = document.getElementById('toggle-das');
-    // const statPoligonEl = document.getElementById('stat-poligon');
     const statLuasEl = document.getElementById('stat-luas');
+    const chartPanel = document.getElementById('chart-panel');
+    const toggleChartBtn = document.getElementById('toggle-chart-btn');
+    const chartCanvas = document.getElementById('floodTrendChart');
 
-    // Mengumpulkan seluruh koordinat GeoJSON (Polygon / MultiPolygon) ke dalam LngLatBounds
     function extendBoundsFromCoords(coords, bounds) {
         if (!Array.isArray(coords)) return;
         if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
@@ -60,9 +78,8 @@ export function citarumMap(containerId = 'map') {
         coords.forEach((item) => extendBoundsFromCoords(item, bounds));
     }
 
-    // Fokuskan kamera peta tepat ke poligon batas DAS Citarum
     function fitBoundsToDas(geojson) {
-        const bounds = new maplibregl.LngLatBounds();
+        const bounds = new LngLatBounds();
         const features = geojson.type === 'FeatureCollection'
             ? geojson.features || []
             : [geojson];
@@ -76,44 +93,169 @@ export function citarumMap(containerId = 'map') {
         if (!bounds.isEmpty()) {
             const isMobile = window.innerWidth <= 900;
             map.fitBounds(bounds, {
-                // Memberi ruang ekstra di kiri & kanan agar DAS tidak tertutup panel melayang
                 padding: isMobile
-                    ? { top: 220, bottom: 24, left: 24, right: 24 }
-                    : { top: 32, bottom: 32, left: 345, right: 275 },
-                duration: 0 // Langsung fokus tanpa animasi lambat saat awal dibuka
+                    ? { top: 220, bottom: 180, left: 24, right: 24 }
+                    : { top: 32, bottom: 175, left: 345, right: 275 },
+                duration: 0
             });
+        }
+    }
+
+    function hitungLuasPeriode(periode) {
+        if (!dataBanjirRaw) return 0;
+        const fiturTersaring = (dataBanjirRaw.features || []).filter((feat) => {
+            return feat.properties && feat.properties.periode === periode;
+        });
+        return fiturTersaring.reduce((acc, feat) => {
+            const luas = Number(feat.properties && feat.properties.luas_ha) || 0;
+            return acc + luas;
+        }, 0);
+    }
+
+    function getPointColors(selectedPeriod) {
+        return BULAN_CONFIG.map((cfg) => {
+            if (!cfg.available) return '#94a3b8';
+            return cfg.period === selectedPeriod ? '#ff6b00' : '#0055ff';
+        });
+    }
+
+    function getPointRadii(selectedPeriod) {
+        return BULAN_CONFIG.map((cfg) => {
+            if (!cfg.available) return 3;
+            return cfg.period === selectedPeriod ? 6.5 : 3.5;
+        });
+    }
+
+    function initOrUpdateChart(selectedPeriod) {
+        if (!chartCanvas || !window.Chart) return;
+
+        seriesAreasHa = BULAN_CONFIG.map((cfg) => {
+            if (!cfg.available) return null;
+            return Number(hitungLuasPeriode(cfg.period).toFixed(2));
+        });
+
+        if (!floodChart) {
+            floodChart = new window.Chart(chartCanvas, {
+                type: 'line',
+                data: {
+                    labels: BULAN_CONFIG.map((cfg) => cfg.label),
+                    datasets: [
+                        {
+                            label: 'Estimasi Luas (ha)',
+                            data: seriesAreasHa,
+                            borderColor: '#0055ff',
+                            backgroundColor: 'rgba(0, 102, 255, 0.14)',
+                            borderWidth: 2.2,
+                            fill: true,
+                            tension: 0.3,
+                            spanGaps: false,
+                            pointBackgroundColor: getPointColors(selectedPeriod),
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5,
+                            pointRadius: getPointRadii(selectedPeriod),
+                            pointHoverRadius: 7,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    onClick: (_event, elements) => {
+                        if (!elements.length || !filterEl) return;
+                        const idx = elements[0].index;
+                        const cfg = BULAN_CONFIG[idx];
+                        if (!cfg || !cfg.available) return;
+
+                        filterEl.value = cfg.period;
+                        applyPeriodeFilter(cfg.period);
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const cfg = BULAN_CONFIG[items[0].dataIndex];
+                                    return cfg ? cfg.fullLabel : '';
+                                },
+                                label: (item) => {
+                                    if (item.raw === null || item.raw === undefined) {
+                                        return ' Data belum tersedia (To Be Updated)';
+                                    }
+                                    return ` Estimasi Luas: ${Number(item.raw).toLocaleString('id-ID', {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                    })} ha`;
+                                },
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#1e293b',
+                                font: { size: 11, weight: '600' },
+                            },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(15, 23, 42, 0.08)' },
+                            ticks: {
+                                color: '#334155',
+                                font: { size: 10.5 },
+                                callback: (val) => `${Number(val).toLocaleString('id-ID')} ha`,
+                            },
+                        },
+                    },
+                },
+            });
+        } else {
+            floodChart.data.datasets[0].data = seriesAreasHa;
+            floodChart.data.datasets[0].pointBackgroundColor = getPointColors(selectedPeriod);
+            floodChart.data.datasets[0].pointRadius = getPointRadii(selectedPeriod);
+            floodChart.update();
         }
     }
 
     function updateSummary(periodeDipilih) {
         if (!dataBanjirRaw) return;
 
-        const fiturTersaring = (dataBanjirRaw.features || []).filter((feat) => {
-            const periode = feat.properties && feat.properties.periode;
-            return periode === periodeDipilih;
-        });
+        const cfg = BULAN_CONFIG.find((item) => item.period === periodeDipilih);
+        if (cfg && !cfg.available) {
+            if (statLuasEl) {
+                statLuasEl.textContent = 'To Be Updated';
+            }
+            return;
+        }
 
-        const totalHa = fiturTersaring.reduce((acc, feat) => {
-            const luas = Number(feat.properties && feat.properties.luas_ha) || 0;
-            return acc + luas;
-        }, 0);
-
-        // if (statPoligonEl) {
-        //     statPoligonEl.textContent = String(fiturTersaring.length);
-        // }
+        const totalHa = hitungLuasPeriode(periodeDipilih);
         if (statLuasEl) {
             statLuasEl.textContent = `${totalHa.toFixed(2)} ha`;
         }
     }
 
     function applyPeriodeFilter(periodeDipilih) {
-        if (!map.getLayer('banjir-fill')) return;
+        if (map.getLayer('banjir-fill')) {
+            const cfg = BULAN_CONFIG.find((item) => item.period === periodeDipilih);
+            const filterExpr = cfg && !cfg.available
+                ? ['==', ['get', 'periode'], '__NONE__']
+                : ['==', ['get', 'periode'], periodeDipilih];
 
-        const filterExpr = ['==', ['get', 'periode'], periodeDipilih];
-        map.setFilter('banjir-fill', filterExpr);
-        map.setFilter('banjir-outline', filterExpr);
+            map.setFilter('banjir-fill', filterExpr);
+            map.setFilter('banjir-outline', filterExpr);
+        }
 
         updateSummary(periodeDipilih);
+
+        if (floodChart) {
+            floodChart.data.datasets[0].pointBackgroundColor = getPointColors(periodeDipilih);
+            floodChart.data.datasets[0].pointRadius = getPointRadii(periodeDipilih);
+            floodChart.update();
+        }
     }
 
     function syncLayerVisibility() {
@@ -133,8 +275,15 @@ export function citarumMap(containerId = 'map') {
         });
     }
 
+    if (toggleChartBtn && chartPanel) {
+        toggleChartBtn.addEventListener('click', () => {
+            const collapsed = chartPanel.classList.toggle('is-collapsed');
+            toggleChartBtn.textContent = collapsed ? 'Tampilkan Grafik Tren' : 'Sembunyikan Grafik';
+            toggleChartBtn.setAttribute('aria-expanded', String(!collapsed));
+        });
+    }
+
     map.on('load', async () => {
-        // 1. Muat batas DAS Citarum & langsung fokuskan kamera ke poligonnya
         try {
             const resDas = await fetch(GEOJSON_DAS_URL);
             if (!resDas.ok) {
@@ -167,13 +316,11 @@ export function citarumMap(containerId = 'map') {
                 }
             });
 
-            // Langsung zoom & posisikan ke seluruh area poligon DAS Citarum
             fitBoundsToDas(dasGeojson);
         } catch (err) {
             console.error(err);
         }
 
-        // 2. Muat & tampilkan data banjir time series 2026
         try {
             const resBanjir = await fetch(GEOJSON_BANJIR_URL);
             if (!resBanjir.ok) {
@@ -206,7 +353,6 @@ export function citarumMap(containerId = 'map') {
                 }
             });
 
-            // Popup saat poligon banjir diklik
             map.on('click', 'banjir-fill', (e) => {
                 const feature = e.features && e.features[0];
                 if (!feature) return;
@@ -232,11 +378,11 @@ export function citarumMap(containerId = 'map') {
             });
 
             const initialPeriode = filterEl ? filterEl.value : '2026-11';
+            initOrUpdateChart(initialPeriode);
             applyPeriodeFilter(initialPeriode);
             syncLayerVisibility();
         } catch (err) {
             console.error(err);
-            // if (statPoligonEl) statPoligonEl.textContent = '0';
             if (statLuasEl) statLuasEl.textContent = 'Gagal load';
         }
     });
@@ -259,32 +405,3 @@ export function citarumMap(containerId = 'map') {
 }
 
 citarumMap('map');
-
-// Menunggu seluruh elemen HTML pada halaman Citarum siap
-// document.addEventListener("DOMContentLoaded", () => {
-//     // Mengambil elemen-elemen utama di citarum.html
-//     const titleEl = document.querySelector(".title-map");
-//     const descEl = document.querySelector(".desc-map");
-//     const mapFrame = document.querySelector(".map iframe");
-
-//     // Menyimpan data/konfigurasi studi kasus dalam satu objek
-//     const citarumCase = {
-//         title: "Kajian Spasial Kawasan Sempadan Sungai Citarum",
-//         description: "Pemantauan sebaran bangunan liar dan kerapatan lahan terbangun (NDBI) di sempadan sungai.",
-//         focusArea: "Sempadan Sungai Citarum (Jawa Barat)"
-//     };
-
-    // Fungsi untuk menampilkan judul & deskripsi kajian ke layar
-    // PELAJARI BAGIAN INII YAA, BUAT NANTI KALAU BANYAK TOMBOL MAKA FUNGSI RENDER INI BISA NGUBAHTESK JUDUL/DESKRIPSI/CATATAN DI LAYAR
-    // UNTUK AWAL2 BELUM KERASA
-    // function renderCaseInfo(data) {
-    //     if (titleEl) {
-    //         titleEl.textContent = data.title;
-    //     }
-    //     if (descEl) {
-    //         descEl.textContent = data.description;
-    //     }
-    // }
-
-    // renderCaseInfo(citarumCase);
-// });
