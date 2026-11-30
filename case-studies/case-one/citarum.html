@@ -38,57 +38,72 @@
         <section class="webgis-workspace" aria-label="Peta Interaktif Banjir DAS Citarum">
             <div id="map"></div>
 
-            <!-- panel kiri melayang -->
-            <aside class="floating-panel-left">
-                <div class="panel-eyebrow">Studi Kasus</div>
+            <!-- Kolom Kiri: Panel Kontrol di Atas, Grafik Tren di Bawah -->
+            <div class="left-sidebar-stack">
+                <aside class="floating-panel-left">
+                    <div class="panel-eyebrow">Studi Kasus</div>
                     <h1 class="panel-title title-map">Sebaran Banjir DAS Citarum</h1>
                     <p class="panel-desc desc-map">
-                        Pemetaan genangan banjir bulanan di Daerah Aliran Sungai (DAS) Citarum untuk periode Januari–November 2026 
+                        Pemetaan genangan banjir bulanan di Daerah Aliran Sungai (DAS) Citarum tahun 2026
                         memanfaatkan citra radar Sentinel-1 Synthetic Aperture Radar (SAR) dengan pendekatan nilai minimum komposit 
                         bulanan.
                     </p>
         
-                <div class="control-group">
-                    <label for="filter-periode" class="control-label">Pilih Bulan Periode</label>
-                    <select id="filter-periode" class="control-select">
-                        <option value="2026-01">Januari 2026</option>
-                        <option value="2026-02">Februari 2026</option>
-                        <option value="2026-03">Maret 2026</option>
-                        <option value="2026-04">April 2026</option>
-                        <option value="2026-05">Mei 2026</option>
-                        <option value="2026-06">Juni 2026</option>
-                        <option value="2026-07">Juli 2026</option>
-                        <option value="2026-08">Agustus 2026</option>
-                        <option value="2026-09">September 2026</option>
-                        <option value="2026-10">Oktober 2026</option>
-                        <option value="2026-11">November 2026</option>
-                        <option value="2026-12-tbu">Desember 2026 (To Be Updated)</option>
-                    </select>
-                </div>
-
-                <div class="control-group">
-                    <span class="control-label">Layer Peta</span>
-                    <label class="layer-toggle">
-                        <input type="checkbox" id="toggle-banjir" checked>
-                        <span>Area Genangan Banjir</span>
-                    </label>
-                    <label class="layer-toggle">
-                        <input type="checkbox" id="toggle-das" checked>
-                        <span>Batas DAS Citarum</span>
-                    </label>
-                </div>
-
-                <div class="stat-grid">
-                    <!-- <div class="stat-card">
-                         <span class="stat-label">Jumlah Poligon</span>
-                         <span id="stat-poligon" class="stat-value">-</span>
-                    </div> -->
-                    <div class="stat-card">
-                        <span class="stat-label">Estimasi Luas</span>
-                        <span id="stat-luas" class="stat-value">- ha</span>
+                    <div class="control-group">
+                        <label for="filter-periode" class="control-label">Pilih Bulan Periode</label>
+                        <select id="filter-periode" class="control-select">
+                            <option value="2026-01">Januari 2026</option>
+                            <option value="2026-02">Februari 2026</option>
+                            <option value="2026-03">Maret 2026</option>
+                            <option value="2026-04">April 2026</option>
+                            <option value="2026-05">Mei 2026</option>
+                            <option value="2026-06">Juni 2026</option>
+                            <option value="2026-07">Juli 2026</option>
+                            <option value="2026-08">Agustus 2026</option>
+                            <option value="2026-09">September 2026</option>
+                            <option value="2026-10">Oktober 2026</option>
+                            <option value="2026-11">November 2026</option>
+                            <option value="2026-12-tbu">Desember 2026 (To Be Updated)</option>
+                        </select>
                     </div>
-                </div>
-            </aside>
+
+                    <div class="control-group">
+                        <span class="control-label">Layer Peta</span>
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="toggle-banjir" checked>
+                            <span>Area Genangan Banjir</span>
+                        </label>
+                        <label class="layer-toggle">
+                            <input type="checkbox" id="toggle-das" checked>
+                            <span>Batas DAS Citarum</span>
+                        </label>
+                    </div>
+
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Estimasi Luas</span>
+                            <span id="stat-luas" class="stat-value">- ha</span>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Panel Grafik Garis Tren Bulanan (Di Bawah Panel Kiri) -->
+                <aside class="floating-chart-bottom is-collapsed" id="chart-panel" aria-label="Tren Luasan Banjir Bulanan">
+                    <div class="chart-header">
+                        <div class="chart-header-top">
+                            <h2 class="chart-title">Tren Estimasi Luas Genangan (Jan–Nov 2026)</h2>
+                            <button type="button" id="toggle-chart-btn" class="chart-toggle-btn" aria-expanded="false">
+                                Tampilkan Grafik Tren
+                            </button>
+                        </div>
+                        <span class="chart-subtitle">Klik bulan untuk pindah periode • Des 2026 (To Be Updated)</span>
+                    </div>
+
+                    <div class="chart-canvas-wrapper" id="chart-body">
+                        <canvas id="floodTrendChart"></canvas>
+                    </div>
+                </aside>
+            </div>
 
             <!-- Keterangan / Legenda Kanan Melayang -->
             <aside class="floating-legend-right">
@@ -102,29 +117,9 @@
                     <span>Batas DAS Citarum</span>
                 </div>
                 <p class="legend-note">
-                    Komposit minimum bulanan Sentinel-1 VH dibanding acuan kering Jul–Sep 2025 (air permanen &amp; lereng &ge; 8° disaring).
+                    <strong>Disclaimer:</strong> Sebaran dan luasan genangan merupakan estimasi penginderaan jauh berbasis komposit minimum bulanan Sentinel-1 SAR (kanal VH) tahun 2026 terhadap acuan kering Jul–Sep 2025 dengan penyaringan badan air permanen dan lereng &ge; 8°. Hasil tidak menunjukkan kedalaman banjir, berpotensi mengalami <em>false positive/negative</em> akibat genangan non-banjir, tutupan kanopi, atau topografi, serta tidak menggantikan data resmi maupun pengukuran lapangan.
                 </p>
             </aside>
-
-            <!-- Panel Grafik Garis Tren Bulanan (Bawah) -->
-             <aside class="floating-chart-bottom" id="chart-panel" aria-label="Tren Luasan Banjir Bulanan">
-                <div class="chart-header">
-                    <div>
-                        <h2 class="chart title">Tren Estimasi Luas Genangan Banjir (Jan–Nov 2026)</h2>
-                        <span class="chart-subtitle">Klik titik bulan pada grafik untuk berpindah periode peta &bull; Des 2026 (To Be Updated)</span>
-                    </div>
-
-                    <button type="button" id="toggle-chart-btn" class="chart-toggle-btn" aria-expanded="true">
-                        Sembunyikan
-                    </button>
-
-                    <div class="chart-canvas-wrapper" id="chart-body">
-                    <canvas id="floodTrendChart"></canvas>
-                    </div>
-                </div>
-
-             </aside>
-
         </section>
     </main>
 </body>
