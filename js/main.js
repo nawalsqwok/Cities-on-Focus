@@ -34,6 +34,26 @@ document.addEventListener("DOMContentLoaded",() => {
     };
     window.addEventListener("scroll", updateActiveNavOnScroll);
 
+    const arrow = document.querySelector(".arrow-down");
+
+    if (arrow) {
+        arrow.style.display = "inline-block";
+        arrow.style.color = "#000000";
+        arrow.style.textShadow = "0 0 6px rgb(255, 255, 255), 0 0 14px rgba(255, 230, 150, 0.8)";
+        arrow.animate(
+            [
+                { transform: "translateY(0px)" },
+                { transform: "translateY(5px)" },
+                { transform: "translateY(0px)" }
+            ],
+            {
+                duration: 1200,
+                iterations: Infinity,
+                easing: "ease-in-out"
+            }
+        );
+    }
+
     console.log("DOMContentLoaded jalan! Rangka HTML sudah siap.");
     console.log("Jumlah navLinks", navLinks.length);
     console.log("Isi navLinks", navLinks)

@@ -47,7 +47,7 @@ export function citarumMap(containerId = 'map') {
     const filterEl = document.getElementById('filter-periode');
     const toggleBanjirEl = document.getElementById('toggle-banjir');
     const toggleDasEl = document.getElementById('toggle-das');
-    const statPoligonEl = document.getElementById('stat-poligon');
+    // const statPoligonEl = document.getElementById('stat-poligon');
     const statLuasEl = document.getElementById('stat-luas');
 
     // Mengumpulkan seluruh koordinat GeoJSON (Polygon / MultiPolygon) ke dalam LngLatBounds
@@ -98,9 +98,9 @@ export function citarumMap(containerId = 'map') {
             return acc + luas;
         }, 0);
 
-        if (statPoligonEl) {
-            statPoligonEl.textContent = String(fiturTersaring.length);
-        }
+        // if (statPoligonEl) {
+        //     statPoligonEl.textContent = String(fiturTersaring.length);
+        // }
         if (statLuasEl) {
             statLuasEl.textContent = `${totalHa.toFixed(2)} ha`;
         }
@@ -236,7 +236,7 @@ export function citarumMap(containerId = 'map') {
             syncLayerVisibility();
         } catch (err) {
             console.error(err);
-            if (statPoligonEl) statPoligonEl.textContent = '0';
+            // if (statPoligonEl) statPoligonEl.textContent = '0';
             if (statLuasEl) statLuasEl.textContent = 'Gagal load';
         }
     });
